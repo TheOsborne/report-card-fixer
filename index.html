@@ -23,8 +23,13 @@
   .opts { margin:14px 0 0; font-size:14px; color:var(--muted); }
   .opts input { width:3.5em; font:inherit; padding:2px 6px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--text); }
   #log { list-style:none; padding:0; margin:20px 0 0; }
-  #log li { padding:10px 12px; background:var(--card); border-radius:10px; margin-bottom:8px; font-size:14px; }
-  .ok { color:var(--ok); } .warn { color:var(--warn); }
+  #log li { padding:12px 14px; background:var(--card); border:1px solid var(--line); border-radius:10px; margin-bottom:8px; font-size:14px; }
+  #log li .head { display:block; font-weight:600; font-size:16px; margin-bottom:2px; }
+  #log li.success { border-color:var(--ok); background:color-mix(in srgb, var(--ok) 12%, var(--card)); }
+  #log li.success .head { color:var(--ok); }
+  #log li.warning { border-color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, var(--card)); }
+  #log li.warning .head, #log li.error .head { color:var(--warn); }
+  #log li.error { border-color:var(--warn); }
   footer { margin-top:32px; font-size:13px; color:var(--muted); }
 </style>
 </head>
@@ -85,12 +90,16 @@ async function handle(files) {
       const r = await fixPdf(await f.arrayBuffer(), n);
       const outName = f.name.replace(/\.pdf$/i, "") + " (duplex).pdf";
       download(r.bytes, outName);
-      li.innerHTML = `<span class="ok">✓</span> <b></b> — ${Math.ceil(r.total / n)} report cards, ${r.added} blank pages added. Downloaded.`;
+      li.className = r.uneven ? "warning" : "success";
+      li.innerHTML = `<span class="head">${r.uneven ? "⚠ Done, but check this one" : "✓ Done! Ready to print double-sided"}</span>
+        <b></b> downloaded — ${Math.ceil(r.total / n)} report cards, ${r.added} blank pages added.`;
       li.querySelector("b").textContent = outName;
       if (r.uneven) li.insertAdjacentHTML("beforeend",
-        `<br><span class="warn">Heads up: ${r.total} pages doesn't divide evenly by ${n}. A report card may be longer or shorter than ${n} pages, so check the printout.</span>`);
+        `<br>${r.total} pages doesn't divide evenly by ${n}. A report card may be longer or shorter than ${n} pages, so check the printout.`);
     } catch (e) {
-      li.innerHTML = `<span class="warn">✗ Couldn't process this file (${e.message}).</span>`;
+      li.className = "error";
+      li.innerHTML = `<span class="head">✗ Couldn't convert this file</span>`;
+      li.append(`${f.name} (${e.message})`);
     }
   }
 }
